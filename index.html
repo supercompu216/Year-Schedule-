@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Year Schedule</title>
+<style>
+:root{--bg:#e3e8f4;--hi:#fafbff;--lo:#bcc5da;--tx:#4a5170;--mu:#9aa2bd;--ac:#5b4be0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#22273a;--hi:#2d3450;--lo:#161a28;--tx:#c4cbe6;--mu:#6d7699}}
+:root[data-theme="dark"]{--bg:#22273a;--hi:#2d3450;--lo:#161a28;--tx:#c4cbe6;--mu:#6d7699}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--tx);font-family:Inter,"Segoe UI",system-ui,sans-serif}
+.panel{width:min(94vw,440px);margin:14px;padding:22px 18px;border-radius:34px;background:var(--bg);box-shadow:12px 12px 28px var(--lo),-12px -12px 28px var(--hi);display:flex;flex-direction:column;gap:16px}
+button,select,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:var(--bg);box-shadow:4px 4px 9px var(--lo),-4px -4px 9px var(--hi);transition:box-shadow .15s}
+button:active,button.on{box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.round{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;padding:0;font-size:1rem}
+.head{display:flex;align-items:center;justify-content:space-between}
+.head h1{margin:0;font-size:1.3rem;text-align:center}
+.head small{display:block;text-align:center;color:var(--mu);font-size:.8rem;margin-top:2px}
+.months{display:flex;gap:8px;overflow-x:auto;padding:6px 4px 10px;scrollbar-width:none}
+.months button{flex:none;padding:7px 12px;border-radius:14px;font-size:.8rem}
+.months button.on{color:var(--ac);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px 4px;text-align:center}
+.dow{font-size:.7rem;font-weight:600;color:var(--mu);padding-bottom:2px}
+.day{aspect-ratio:1;border-radius:50%;font-size:.88rem;font-weight:600;position:relative;padding:0;max-width:44px;width:100%;justify-self:center}
+.day.out{color:var(--mu);opacity:.5;box-shadow:none;cursor:default;font-weight:400}
+.day.today{background:var(--ac);color:#fff;box-shadow:0 0 14px var(--ac)}
+.day.sel:not(.today){box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);color:var(--ac)}
+.day i{position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--ac)}
+.day.today i{background:#fff}
+.ev{border-radius:26px;padding:16px;box-shadow:inset 4px 4px 10px var(--lo),inset -4px -4px 10px var(--hi)}
+.ev h2{font-size:1rem;margin:0 0 12px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 0;border-radius:16px;margin-bottom:10px;box-shadow:4px 4px 9px var(--lo),-4px -4px 9px var(--hi);overflow:hidden}
+.bar{width:4px;align-self:stretch;border-radius:3px;margin-right:2px}
+.item .t{flex:1;min-width:0}.item b{display:block;font-size:.9rem}.item span{font-size:.75rem;color:var(--mu)}
+.done b{text-decoration:line-through;color:var(--mu)}
+.tm{color:var(--ac);font-weight:700;font-size:.85rem}
+.mini{width:30px;height:30px;border-radius:50%;padding:0;font-size:.8rem;display:grid;place-items:center}
+.mini.chk.on{background:var(--ac);color:#fff}
+.add{display:flex;gap:8px;margin-top:6px}
+.add input{border:0;border-radius:14px;padding:9px 12px;background:var(--bg);box-shadow:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);min-width:0}
+.add input[type=text]{flex:1}
+.add button{padding:9px 14px;border-radius:14px;background:var(--ac);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.sw{width:28px;height:28px;border-radius:50%;padding:0;background:var(--c)}
+.sw.on{box-shadow:inset 3px 3px 6px rgba(0,0,0,.35),0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+#live{text-align:center;font-weight:600;font-size:.9rem}
+#status{text-align:center;font-size:.8rem;min-height:1.2em;color:var(--mu)}
+.empty{font-size:.85rem;color:var(--mu);text-align:center;padding:8px}
+#ring{padding:12px;border-radius:16px;background:var(--ac);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<main class="panel">
+  <div id="live" aria-live="off"></div>
+  <div class="head">
+    <button class="round" id="prev" aria-label="Previous month">‹</button>
+    <div><h1 id="title"></h1><small id="count"></small></div>
+    <button class="round" id="next" aria-label="Next month">›</button>
+  </div>
+  <div class="months" id="months" role="tablist" aria-label="Months"></div>
+  <div class="grid" id="grid"></div>
+
+  <section class="ev">
+    <h2 id="evTitle">Events</h2>
+    <div id="list"></div>
+    <div class="add">
+      <input type="text" id="nt" placeholder="New event" aria-label="Event title">
+      <input type="time" id="nm" value="09:00" aria-label="Event time">
+      <button id="addBtn">Add</button>
+    </div>
+  </section>
+
+  <button id="ring" hidden>⏰ Stop alarm</button>
+  <div class="row">
+    <button class="round" id="speak" title="Say time and date" aria-label="Say time and date">🔊</button>
+    <button class="round" id="mic" title="Ask by voice" aria-label="Ask by voice">🎙️</button>
+    <button class="round" id="today" title="Go to today" aria-label="Go to today">●</button>
+    <button class="round" id="theme" title="Light or dark" aria-label="Toggle light or dark">🌙</button>
+  </div>
+  <div class="row" id="colors" role="group" aria-label="Accent color"></div>
+  <div id="status" role="status" aria-live="polite">Ask: “what time is it”, “what’s the date”, or “my events”.</div>
+  <div class="hint">This Yearly Schedule is Created by Sheikh Inam Ul Haq.</div>
+ 
+</main>
+
+<script>
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,"0");
+const MN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const key=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const BARS=["#6c63ff","#2ea44f","#8892b0","#e08a1e"];
+let store={};try{store=JSON.parse(localStorage.getItem("yearSched")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("yearSched",JSON.stringify(store))}catch(e){}};
+const T0=new Date();let Y=T0.getFullYear(),M=T0.getMonth(),sel=key(Y,M,T0.getDate());
+const todayKey=()=>{const n=new Date();return key(n.getFullYear(),n.getMonth(),n.getDate())};
+if(!Object.keys(store).length){
+ store[sel]=[{id:1,n:"Focus block",s:"Deep work · inbox off",tm:"09:00",c:2,al:1},{id:2,n:"Lunch with Ana",s:"Sushi place",tm:"13:00",c:1,al:1},{id:3,n:"Yoga",s:"Studio 3 · mats ready",tm:"18:00",c:0,al:1}];save();
+}
+
+function render(){
+ $("title").textContent=MN[M]+" "+Y;
+ let cnt=0;Object.keys(store).forEach(k=>{if(k.startsWith(Y+"-"+pad(M+1)))cnt+=store[k].length});
+ $("count").textContent=cnt+(cnt===1?" event":" events");
+ $("months").innerHTML="";
+ MN.forEach((n,i)=>{const b=document.createElement("button");b.textContent=n.slice(0,3);b.className=i===M?"on":"";b.setAttribute("aria-label",n);b.onclick=()=>{M=i;render()};$("months").appendChild(b)});
+ const g=$("grid");g.innerHTML="";
+ ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].forEach(d=>{const e=document.createElement("div");e.className="dow";e.textContent=d;g.appendChild(e)});
+ const lead=(new Date(Y,M,1).getDay()+6)%7,dim=new Date(Y,M+1,0).getDate(),pd=new Date(Y,M,0).getDate();
+ for(let i=0;i<42;i++){
+  const b=document.createElement("button");b.className="day";let d=i-lead+1;
+  if(d<1){b.className+=" out";b.textContent=pd+d;b.disabled=true}
+  else if(d>dim){b.className+=" out";b.textContent=d-dim;b.disabled=true}
+  else{const k=key(Y,M,d);b.textContent=d;
+   if(k===todayKey())b.className+=" today";if(k===sel)b.className+=" sel";
+   if((store[k]||[]).length)b.innerHTML+="<i></i>";
+   b.setAttribute("aria-label",d+" "+MN[M]);b.onclick=()=>{sel=k;render()}}
+  g.appendChild(b);
+ }
+ renderList();
+}
+function renderList(){
+ const [y,m,d]=sel.split("-").map(Number);
+ $("evTitle").textContent=(sel===todayKey()?"Today’s events":"Events · "+d+" "+MN[m-1]);
+ const L=(store[sel]||[]).slice().sort((a,b)=>a.tm.localeCompare(b.tm)),box=$("list");box.innerHTML="";
+ if(!L.length)box.innerHTML='<div class="empty">Nothing planned. Add an event below.</div>';
+ L.forEach(e=>{
+  const it=document.createElement("div");it.className="item"+(e.done?" done":"");
+  it.innerHTML=`<div class="bar" style="background:${BARS[e.c%4]}"></div><div class="t"><b></b><span></span></div><div class="tm">${e.tm}</div>`;
+  it.querySelector("b").textContent=e.n;it.querySelector("span").textContent=e.s||"";
+  const mk=(txt,cls,label,fn)=>{const b=document.createElement("button");b.className="mini "+cls;b.textContent=txt;b.setAttribute("aria-label",label);b.onclick=fn;it.appendChild(b);return b};
+  mk("⏰","al"+(e.al?" on":""),"Toggle alarm",()=>{e.al=e.al?0:1;save();renderList()});
+  mk("✓","chk"+(e.done?" on":""),"Mark done",()=>{e.done=!e.done;save();renderList()});
+  mk("✕","","Delete event",()=>{store[sel]=store[sel].filter(x=>x!==e);if(!store[sel].length)delete store[sel];save();render()});
+  box.appendChild(it);
+ });
+}
+$("prev").onclick=()=>{M--;if(M<0){M=11;Y--}render()};
+$("next").onclick=()=>{M++;if(M>11){M=0;Y++}render()};
+$("today").onclick=()=>{const n=new Date();Y=n.getFullYear();M=n.getMonth();sel=todayKey();render()};
+$("addBtn").onclick=()=>{
+ const n=$("nt").value.trim(),tm=$("nm").value;if(!n||!tm){$("status").textContent="Enter a title and a time.";return}
+ (store[sel]=store[sel]||[]).push({id:Date.now(),n,s:"",tm,c:(store[sel].length)%4,al:1});save();$("nt").value="";render();
+ $("status").textContent="Added “"+n+"” at "+tm+". Alarm is on.";
+};
+$("nt").addEventListener("keydown",e=>{if(e.key==="Enter")$("addBtn").click()});
+
+// live clock
+const timeStr=(d,o)=>d.toLocaleTimeString(undefined,o||{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const dateStr=d=>d.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+function liveTick(){const d=new Date();$("live").textContent=timeStr(d)+" · "+d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}
+liveTick();setInterval(liveTick,1000);
+
+// voice
+function say(t){
+ if(!("speechSynthesis" in window)){$("status").textContent="Speech is not supported in this browser.";return}
+ speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t));$("status").textContent=t;
+}
+const sayTime=()=>say("The time is "+timeStr(new Date(),{hour:"numeric",minute:"2-digit"}));
+const sayDate=()=>say("Today is "+dateStr(new Date()));
+function sayEvents(){
+ const L=(store[todayKey()]||[]).slice().sort((a,b)=>a.tm.localeCompare(b.tm));
+ if(!L.length)return say("You have no events today.");
+ say("You have "+L.length+(L.length>1?" events today. ":" event today. ")+L.map(e=>e.n+" at "+e.tm).join(". "));
+}
+$("speak").onclick=()=>{const d=new Date();say("The time is "+timeStr(d,{hour:"numeric",minute:"2-digit"})+". Today is "+dateStr(d)+".")};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$("mic").onclick=()=>{
+ if(!SR){$("status").textContent="Voice input isn’t supported here. Try Chrome or Safari; 🔊 still works.";return}
+ const r=new SR();r.lang=navigator.language||"en-US";$("mic").classList.add("on");$("status").textContent="Listening…";
+ r.onresult=e=>{const q=e.results[0][0].transcript.toLowerCase();$("status").textContent="Heard: “"+q+"”";
+  if(/event|schedule|agenda|plan|alarm/.test(q))sayEvents();
+  else if(/both/.test(q)||/time/.test(q)&&/date|day/.test(q))$("speak").click();
+  else if(/date|day|today/.test(q))sayDate();
+  else if(/time|clock/.test(q))sayTime();
+  else say("Sorry, ask for the time, the date, or your events.")};
+ r.onerror=e=>{$("status").textContent="Mic error: "+e.error+". Allow microphone access and try again."};
+ r.onend=()=>$("mic").classList.remove("on");
+ try{r.start()}catch(_){}
+};
+
+// alarms
+let actx,beepT,ringing=false,fired={};
+document.addEventListener("click",()=>{try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(_){}} ,{once:true});
+function beep(){try{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.25)}catch(_){}}
+function startRing(e){ringing=true;$("ring").hidden=false;$("ring").textContent="⏰ "+e.n+" · Stop alarm";beep();beepT=setInterval(beep,700);say("Alarm. "+e.n+" at "+e.tm)}
+$("ring").onclick=()=>{ringing=false;clearInterval(beepT);$("ring").hidden=true;try{speechSynthesis.cancel()}catch(_){}};
+setInterval(()=>{
+ const n=new Date(),tk=todayKey(),hm=pad(n.getHours())+":"+pad(n.getMinutes());
+ (store[tk]||[]).forEach(e=>{const f=tk+e.id+hm;if(e.al&&!e.done&&e.tm===hm&&!fired[f]){fired[f]=1;if(!ringing)startRing(e)}});
+},1000);
+
+// theme + colors
+[["#5b4be0"],["#e0507a"],["#17a589"],["#e08a1e"],["#2f80ed"]].forEach((c,i)=>{
+ const b=document.createElement("button");b.className="sw"+(i?"":" on");b.style.setProperty("--c",c[0]);b.setAttribute("aria-label","Accent color "+(i+1));
+ b.onclick=()=>{document.documentElement.style.setProperty("--ac",c[0]);document.querySelectorAll(".sw").forEach(s=>s.classList.remove("on"));b.classList.add("on")};
+ $("colors").appendChild(b);
+});
+$("theme").onclick=()=>{const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";$("theme").textContent=dark?"🌙":"☀️"};
+render();
+</script>
+</body>
+</html>
